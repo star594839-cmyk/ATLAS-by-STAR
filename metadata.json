@@ -1,0 +1,6 @@
+{
+  "name": "STAR ATLAS",
+  "description": "India's aerospace gateway featuring a procedural dot-matrix constellation, orbital trajectories, glitch-dissolve pattern transitions, and an interactive geographic discovery map.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

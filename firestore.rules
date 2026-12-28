@@ -1,0 +1,385 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared hardened primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 160 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidOptionalUrl(val) {
+      return val is string && val.size() <= 240 && val.matches('^(|https?://.+)$');
+    }
+
+    // ---- Entity Validation Blueprints (synchronized with firebase-blueprint.json) ----
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'email', 'role', 'organization', 'focusArea', 'location', 'joinedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'email', 'role', 'organization', 'focusArea', 'location', 'joinedAt', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidEmail(data.email)
+        && data.email == request.auth.token.email
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 80
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 100
+        && data.focusArea is string && data.focusArea.size() >= 1 && data.focusArea.size() <= 80
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 80
+        && data.joinedAt is string && data.joinedAt.size() >= 8 && data.joinedAt.size() <= 24
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatReaction(data, userId, postId) {
+      return data.keys().hasAll(['ownerId', 'postId', 'liked', 'reposted', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'postId', 'liked', 'reposted', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && isValidId(data.postId)
+        && data.postId == postId
+        && data.liked is bool
+        && data.reposted is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrganization(data) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'name', 'category', 'city', 'state', 'lat', 'lon', 'summary', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'visibility', 'name', 'category', 'city', 'state', 'lat', 'lon', 'website', 'summary', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.visibility == 'public'
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.category in ['Launch Systems', 'Propulsion', 'Satellites', 'Avionics', 'Research', 'Manufacturing', 'Academia']
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.state is string && data.state.size() >= 1 && data.state.size() <= 80
+        && data.lat is number && data.lat >= 6 && data.lat <= 38.5
+        && data.lon is number && data.lon >= 67 && data.lon <= 98
+        && (!('website' in data) || isValidOptionalUrl(data.website))
+        && data.summary is string && data.summary.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOpportunity(data) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'title', 'organization', 'type', 'location', 'deadline', 'summary', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'visibility', 'title', 'organization', 'type', 'location', 'deadline', 'summary', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.visibility == 'public'
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.organization is string && data.organization.size() >= 1 && data.organization.size() <= 120
+        && data.type in ['Role', 'Fellowship', 'Grant', 'Tender', 'Research']
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 100
+        && data.deadline is string && data.deadline.size() >= 1 && data.deadline.size() <= 40
+        && data.summary is string && data.summary.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCollaboration(data) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'title', 'initiator', 'domain', 'format', 'summary', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'visibility', 'title', 'initiator', 'domain', 'format', 'summary', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.visibility == 'public'
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.initiator is string && data.initiator.size() >= 1 && data.initiator.size() <= 120
+        && data.domain is string && data.domain.size() >= 1 && data.domain.size() <= 100
+        && data.format in ['Working Group', 'Mission Proposal', 'Joint Research', 'Hardware Review']
+        && data.summary is string && data.summary.size() <= 800
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'title', 'organizer', 'date', 'location', 'format', 'summary', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'visibility', 'title', 'organizer', 'date', 'location', 'format', 'summary', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.visibility == 'public'
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.organizer is string && data.organizer.size() >= 1 && data.organizer.size() <= 120
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 40
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 140
+        && data.format in ['In-Person', 'Online', 'Hybrid']
+        && data.summary is string && data.summary.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatPost(data) {
+      return data.keys().hasAll(['ownerId', 'visibility', 'parentId', 'authorName', 'handle', 'topic', 'content', 'likesCount', 'repostsCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'visibility', 'parentId', 'authorName', 'handle', 'topic', 'content', 'likesCount', 'repostsCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.visibility == 'public'
+        && (data.parentId == null || isValidId(data.parentId))
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 48
+        && data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 24 && data.handle.matches('^[a-z0-9_]+$')
+        && data.topic in ['General', 'Launch', 'Propulsion', 'Satellites', 'Avionics', 'Policy', 'Opportunities']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 280
+        && data.likesCount is int && data.likesCount >= 0
+        && data.repostsCount is int && data.repostsCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWelcomeLog(data) {
+      return data.keys().hasAll(['ownerId', 'from', 'to', 'name', 'role', 'organization', 'focusArea', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'from', 'to', 'name', 'role', 'organization', 'focusArea', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.from == 'star.594839@gmail.com'
+        && isValidEmail(data.to)
+        && data.to == request.auth.token.email
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.role is string && data.role.size() <= 80
+        && data.organization is string && data.organization.size() <= 100
+        && data.focusArea is string && data.focusArea.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // ---- Atomic reaction helpers for chatPosts <-> users/{uid}/chatReactions/{postId} ----
+    function reactionPath(uid, postId) {
+      return /databases/$(database)/documents/users/$(uid)/chatReactions/$(postId);
+    }
+
+    function isAtomicLikeDelta(postId) {
+      let uid = request.auth.uid;
+      let path = reactionPath(uid, postId);
+      let hadLiked = exists(path) && get(path).data.liked == true;
+      let nowLiked = existsAfter(path) && getAfter(path).data.liked == true;
+      return (!hadLiked && nowLiked && incoming().likesCount == existing().likesCount + 1)
+        || (hadLiked && !nowLiked && existing().likesCount > 0 && incoming().likesCount == existing().likesCount - 1);
+    }
+
+    function isAtomicRepostDelta(postId) {
+      let uid = request.auth.uid;
+      let path = reactionPath(uid, postId);
+      let hadReposted = exists(path) && get(path).data.reposted == true;
+      let nowReposted = existsAfter(path) && getAfter(path).data.reposted == true;
+      return (!hadReposted && nowReposted && incoming().repostsCount == existing().repostsCount + 1)
+        || (hadReposted && !nowReposted && existing().repostsCount > 0 && incoming().repostsCount == existing().repostsCount - 1);
+    }
+
+    // ---- Private User Profiles (PII isolated, strictly owner-only) ----
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().email == existing().email
+        && incoming().joinedAt == existing().joinedAt
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'organization', 'focusArea', 'location', 'updatedAt']);
+      allow delete: if false;
+
+      match /chatReactions/{postId} {
+        allow get: if isOwner(userId) && isValidId(postId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(postId)
+          && isValidChatReaction(incoming(), userId, postId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/chatPosts/$(postId))
+          && ((incoming().liked == true && incoming().reposted == false && getAfter(/databases/$(database)/documents/chatPosts/$(postId)).data.likesCount == get(/databases/$(database)/documents/chatPosts/$(postId)).data.likesCount + 1)
+            || (incoming().reposted == true && incoming().liked == false && getAfter(/databases/$(database)/documents/chatPosts/$(postId)).data.repostsCount == get(/databases/$(database)/documents/chatPosts/$(postId)).data.repostsCount + 1));
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(postId)
+          && isValidChatReaction(incoming(), userId, postId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().postId == existing().postId
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/chatPosts/$(postId))
+          && ((incoming().diff(existing()).affectedKeys().hasOnly(['liked', 'updatedAt'])
+              && ((existing().liked == false && incoming().liked == true && getAfter(/databases/$(database)/documents/chatPosts/$(postId)).data.likesCount == get(/databases/$(database)/documents/chatPosts/$(postId)).data.likesCount + 1)
+                || (existing().liked == true && incoming().liked == false && getAfter(/databases/$(database)/documents/chatPosts/$(postId)).data.likesCount == get(/databases/$(database)/documents/chatPosts/$(postId)).data.likesCount - 1)))
+            || (incoming().diff(existing()).affectedKeys().hasOnly(['reposted', 'updatedAt'])
+              && ((existing().reposted == false && incoming().reposted == true && getAfter(/databases/$(database)/documents/chatPosts/$(postId)).data.repostsCount == get(/databases/$(database)/documents/chatPosts/$(postId)).data.repostsCount + 1)
+                || (existing().reposted == true && incoming().reposted == false && getAfter(/databases/$(database)/documents/chatPosts/$(postId)).data.repostsCount == get(/databases/$(database)/documents/chatPosts/$(postId)).data.repostsCount - 1))));
+        allow delete: if false;
+      }
+    }
+
+    // ---- Public Aerospace Organizations (Discovery Map) ----
+    match /organizations/{orgId} {
+      allow get: if isValidId(orgId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(orgId)
+        && isValidOrganization(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(orgId)
+        && isValidOrganization(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'city', 'state', 'lat', 'lon', 'website', 'summary', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(orgId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Public Opportunities Board ----
+    match /opportunities/{oppId} {
+      allow get: if isValidId(oppId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(oppId)
+        && isValidOpportunity(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(oppId)
+        && isValidOpportunity(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'organization', 'type', 'location', 'deadline', 'summary', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(oppId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Public Collaborations Hub ----
+    match /collaborations/{collabId} {
+      allow get: if isValidId(collabId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(collabId)
+        && isValidCollaboration(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(collabId)
+        && isValidCollaboration(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'initiator', 'domain', 'format', 'summary', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(collabId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Public Events & Briefings ----
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'organizer', 'date', 'location', 'format', 'summary', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(eventId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Public Live Chat Stream ----
+    match /chatPosts/{postId} {
+      allow get: if isValidId(postId) && existing().visibility == 'public';
+      allow list: if existing().visibility == 'public';
+      allow create: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidChatPost(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().repostsCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().parentId == null || exists(/databases/$(database)/documents/chatPosts/$(incoming().parentId)));
+      allow update: if isVerifiedUser()
+        && isValidId(postId)
+        && isValidChatPost(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().visibility == existing().visibility
+        && incoming().parentId == existing().parentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Owner edits post content/topic
+          (existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'topic', 'updatedAt']))
+          // Action: Atomic like toggle
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+            && isAtomicLikeDelta(postId))
+          // Action: Atomic repost toggle
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['repostsCount', 'updatedAt'])
+            && isAtomicRepostDelta(postId))
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(postId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // ---- Private Welcome Notification Logs (star.594839@gmail.com) ----
+    match /welcomeLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidWelcomeLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

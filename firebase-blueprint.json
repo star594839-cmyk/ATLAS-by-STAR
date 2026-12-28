@@ -1,0 +1,546 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated member profile containing personal email and contributor details.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Member full name.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "role": {
+          "type": "string",
+          "description": "Aerospace role or title.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "organization": {
+          "type": "string",
+          "description": "Affiliated organization or Independent.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "focusArea": {
+          "type": "string",
+          "description": "Primary aerospace domain.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "description": "City or region.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "joinedAt": {
+          "type": "string",
+          "description": "ISO date (YYYY-MM-DD) when member joined.",
+          "minLength": 8,
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "role",
+        "organization",
+        "focusArea",
+        "location",
+        "joinedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatReaction": {
+      "title": "ChatReaction",
+      "description": "Per-user atomic reaction state (like and repost) for a specific chat post.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reacting user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "postId": {
+          "type": "string",
+          "description": "Target chatPost document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "liked": {
+          "type": "boolean",
+          "description": "Whether the user has liked the post."
+        },
+        "reposted": {
+          "type": "boolean",
+          "description": "Whether the user has reposted the post."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last reaction toggle."
+        }
+      },
+      "required": ["ownerId", "postId", "liked", "reposted", "updatedAt"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Publicly discoverable Indian aerospace organization plotted on the Discovery Map.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Launch Systems",
+            "Propulsion",
+            "Satellites",
+            "Avionics",
+            "Research",
+            "Manufacturing",
+            "Academia"
+          ]
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 240,
+          "pattern": "^(|https?://.+)$"
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "visibility",
+        "name",
+        "category",
+        "city",
+        "state",
+        "lat",
+        "lon",
+        "summary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Public aerospace role, fellowship, grant, tender, or research opportunity.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "organization": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["Role", "Fellowship", "Grant", "Tender", "Research"]
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "deadline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "visibility",
+        "title",
+        "organization",
+        "type",
+        "location",
+        "deadline",
+        "summary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Collaboration": {
+      "title": "Collaboration",
+      "description": "Public consortium proposal, working group, or joint research request.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "initiator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "format": {
+          "type": "string",
+          "enum": ["Working Group", "Mission Proposal", "Joint Research", "Hardware Review"]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "visibility",
+        "title",
+        "initiator",
+        "domain",
+        "format",
+        "summary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Public aerospace symposium, workshop, or technical briefing.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "organizer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "date": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "format": {
+          "type": "string",
+          "enum": ["In-Person", "Online", "Hybrid"]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "visibility",
+        "title",
+        "organizer",
+        "date",
+        "location",
+        "format",
+        "summary",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatPost": {
+      "title": "ChatPost",
+      "description": "Real-time aerospace microblog message or threaded reply.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "parentId": {
+          "type": "string",
+          "description": "Optional parent chatPost ID for threaded replies (null for top-level).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "topic": {
+          "type": "string",
+          "enum": [
+            "General",
+            "Launch",
+            "Propulsion",
+            "Satellites",
+            "Avionics",
+            "Policy",
+            "Opportunities"
+          ]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "likesCount": {
+          "type": "integer"
+        },
+        "repostsCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "visibility",
+        "parentId",
+        "authorName",
+        "handle",
+        "topic",
+        "content",
+        "likesCount",
+        "repostsCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WelcomeLog": {
+      "title": "WelcomeLog",
+      "description": "Private audit record for login welcome notifications sent via star.594839@gmail.com.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "from": {
+          "type": "string",
+          "enum": ["star.594839@gmail.com"]
+        },
+        "to": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "organization": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "focusArea": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "from", "to", "name", "role", "organization", "focusArea", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private member profile documents containing PII; strictly owner-only."
+    },
+    "/users/{userId}/chatReactions/{postId}": {
+      "schema": { "$ref": "#/entities/ChatReaction" },
+      "description": "Per-user atomic reaction state synced with chatPosts counters."
+    },
+    "/organizations/{orgId}": {
+      "schema": { "$ref": "#/entities/Organization" },
+      "description": "Public aerospace organizations shown on the India Discovery Map and Directory."
+    },
+    "/opportunities/{oppId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "Public aerospace roles, fellowships, grants, tenders, and research listings."
+    },
+    "/collaborations/{collabId}": {
+      "schema": { "$ref": "#/entities/Collaboration" },
+      "description": "Public consortium proposals and working groups."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Public aerospace events and technical briefings."
+    },
+    "/chatPosts/{postId}": {
+      "schema": { "$ref": "#/entities/ChatPost" },
+      "description": "Public real-time aerospace chat stream and threaded replies."
+    },
+    "/welcomeLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WelcomeLog" },
+      "description": "Owner-only welcome message logs referencing star.594839@gmail.com."
+    }
+  }
+}
